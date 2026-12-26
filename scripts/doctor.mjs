@@ -36,6 +36,14 @@ check("MSVC linker (Windows)", () => {
   if (!path) throw new Error("VS Build Tools found but the C++ workload is missing");
   return path;
 });
+check("CMake (builds Live's voice codec)", () => {
+  try {
+    return sh("cmake --version").split("\n")[0];
+  } catch {
+    const fix = { win32: "winget install Kitware.CMake", darwin: "brew install cmake" }[process.platform] ?? "apt install cmake";
+    throw new Error(`cmake isn't on PATH. fix: ${fix}, then open a new terminal`);
+  }
+});
 check("bun", () => sh("bun --version"));
 check("site deps", () => {
   if (!existsSync(join(root, "site", "node_modules", ".setup-stamp"))) throw new Error("fix: bun run setup");
