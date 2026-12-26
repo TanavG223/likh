@@ -10,7 +10,7 @@ import { basename, join, resolve } from "node:path";
 const root = resolve(import.meta.dir, "..");
 let failed = false;
 
-const sh = (cmd) => execSync(cmd, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: cargoEnv }).trim();
+const sh = (cmd) => execSync(cmd, { windowsHide: true, cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: cargoEnv }).trim();
 const read = (file) => (existsSync(file) ? readFileSync(file, "utf8") : "");
 const check = (name, fn, { required = true } = {}) => {
   try {
