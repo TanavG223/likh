@@ -474,6 +474,8 @@ impl Session {
             "sandbox": "read-only",
             "dynamicTools": self.setup.tools,
             "useSearchMcp": false,
+            // Not `isolatedDynamicTools`, though it saves 6,000 tokens a step:
+            // Codex won't start a voice call on an isolated thread.
             "baseInstructions": THREAD_RULES,
             "developerInstructions": self.setup.instructions,
         });
