@@ -771,7 +771,7 @@ mod other {
         let input = match heard {
             Heard::Pressed(slot) => slot.pressed(),
             Heard::Released(slot) => slot.released(),
-            Heard::Escape => super::escape_wanted().then_some(Input::Cancel),
+            Heard::Escape => (super::escape_wanted() && !likh_desktop::escape_was_ours()).then_some(Input::Cancel),
         };
         if let (Some(input), Some(dictation)) = (input, DICTATION.get()) {
             // Fails only while likh is quitting.

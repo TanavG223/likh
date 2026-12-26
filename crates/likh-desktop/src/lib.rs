@@ -126,6 +126,24 @@ const FOCUS_LIMIT: Duration = Duration::from_millis(400);
 const VALUES_READ: usize = 40;
 const LOCKED: &str = "The screen is locked. Nothing was read or done. Unlock it, then ask again.";
 
+/// When likh last pressed Esc itself. The system reports it back to likh like
+/// anyone's, and Esc is also how a person ends the call.
+static OWN_ESCAPE: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
+
+/// How long after pressing it an Esc that arrives is still likh's own.
+const ESCAPE_ECHO: Duration = Duration::from_millis(300);
+
+fn note_escape(combo: &Combo) {
+    if combo.key == policy::Key::Escape {
+        *OWN_ESCAPE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+    }
+}
+
+/// The Esc that just arrived is one likh pressed in the app in front.
+pub fn escape_was_ours() -> bool {
+    OWN_ESCAPE.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at.elapsed() < ESCAPE_ECHO)
+}
+
 /// May likh see other apps' windows, not only their controls? macOS keeps
 /// that behind the Screen Recording permission.
 pub fn pictures_allowed() -> bool {
@@ -1803,6 +1821,7 @@ impl Desktop {
         self.no_held_keys()?;
         for _ in 0..repeat {
             self.check_live()?;
+            note_escape(combo);
             match hold {
                 None => self.os.press_combo(combo)?,
                 Some(time) => self.hold(combo, time)?,
