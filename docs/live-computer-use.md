@@ -100,6 +100,19 @@ is used.
 Fast costs 2.5 times those numbers. They come from
 [OpenAI's pricing page](https://learn.chatgpt.com/docs/pricing), read in December 2026.
 
+Both, on the same five typed commands (clicks, typing, a slider and a menu, replacing
+text, held keys), with likh's real instructions and tools against a simulated window.
+One run each, so read it as a hint, not a benchmark:
+
+| | Right | First step | Done | Tokens in (cached) / out | Credits a command, on Fast |
+|---|---|---|---|---|---|
+| Terra | 5 of 5 | 1.3 s | 2.3 s | 102,447 (92,782) / 395 | about 0.20 |
+| Luna | 4 of 5 | 1.6 s | 3.1 s | 102,117 (92,479) / 425 | about 0.03 |
+
+Luna's miss: it named the window as the control to press keys in. That's why Terra is the
+default, and Luna the pick for stretching a plan. Voice minutes and likh's own time to
+click and read the screen come on top.
+
 What keeps a step small: likh's own short instructions in place of Codex's coding
 prompt; the person's MCP servers, plugins, shell and web search switched off for this
 one process; controls as text, pictures only when there's nothing to read.
