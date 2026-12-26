@@ -24,7 +24,7 @@ use crate::history::{self, Entry};
 use crate::hotkey::{self, Binding, MouseTrigger, capture};
 use crate::microphone::{self, Choice, Mic};
 use crate::onboarding::{self, GroqSetup, Tone};
-use crate::settings::{Mode, Settings, SilenceStop};
+use crate::settings::{LiveModel, Mode, Settings, SilenceStop};
 use crate::shared::icon;
 use crate::shared::theme::{self, Palette, palette, radius, size, space};
 use crate::shared::ui::{dropdown, field_style, pill_fill, said, segmented, switch};
@@ -215,6 +215,9 @@ pub enum Message {
     T3Connect(bool),
     T3Result(Result<likh_sessions::connection::Link, String>),
     LiveVisuals(bool),
+    LiveModel(LiveModel),
+    /// macOS: let Live see windows, not only their controls.
+    LivePictures,
 }
 
 /// The two shortcuts the Dictation tab can pick keys for.
@@ -264,6 +267,8 @@ pub struct Panel {
     /// The Test meter is listening. The mic opens only then, never just because the tab is open.
     testing: bool,
     linking_t3: bool,
+    /// Live may see other apps' windows; always true on Windows.
+    pictures: bool,
     t3: likh_sessions::connection::Link,
     /// The meter's levels, newest last.
     mic_levels: [f32; MIC_BARS],
@@ -391,6 +396,7 @@ impl Panel {
             files,
             testing: false,
             linking_t3: false,
+            pictures: likh_desktop::pictures_allowed(),
             t3: t3_account().map_or(likh_sessions::connection::Link::Off, |a| a.state()),
             mic_levels: [0.0; MIC_BARS],
             actions: actions::State::default(),
@@ -455,6 +461,9 @@ impl Panel {
                 self.testing = false;
                 if tab == Tab::Dictation {
                     self.find_mics();
+                }
+                if tab == Tab::Live {
+                    self.pictures = likh_desktop::pictures_allowed();
                 }
                 if tab == Tab::Live
                     && !self.linking_t3
@@ -811,6 +820,12 @@ impl Panel {
             Message::LiveDesktop(on) => self.change(|s| s.live_desktop = on),
             Message::LiveSessions(on) => self.change(|s| s.live_sessions = on),
             Message::LiveVisuals(on) => self.change(|s| s.live_visuals = on),
+            Message::LiveModel(model) => self.change(|s| s.live_model = model),
+            Message::LivePictures => {
+                // Asking puts likh in the list, so there's a switch to turn on.
+                likh_desktop::ask_for_pictures();
+                crate::shared::open_url(crate::shared::SCREEN_SETTINGS);
+            }
         }
         Task::none()
     }
@@ -1483,6 +1498,20 @@ impl Panel {
             )
             .press(Message::LiveVisuals(!s.live_visuals)),
         ];
+        if cfg!(target_os = "macos") && s.live_desktop && !self.pictures {
+            access.insert(
+                1,
+                Line::plain(
+                    named(p, "Games and 3D editors", Some("Need Screen Recording: Live works from a picture there.")),
+                    small_button(p, "Turn on", Message::LivePictures, false),
+                ),
+            );
+        }
+        let models = LiveModel::ALL.map(|model| (model, model.name()));
+        access.push(Line::plain(
+            named(p, "Model", Some("Terra is the careful one. Luna uses far less of your plan.")),
+            segmented(&models, s.live_model, Message::LiveModel),
+        ));
         if s.live_sessions {
             let (explain, button, connect) = match self.t3 {
                 Link::Automatic => {
@@ -1507,7 +1536,7 @@ impl Panel {
             group(p,self.live_key_lines(p)),
             hint(p,"Tap the wave to mute. Press Esc to stop and clear the screen."),
             column![label(p,"For the next conversation"),group(p,access)].spacing(space::S2),
-            hint(p,"Live sends voice and the context it requests to Codex using your existing sign-in. It uses your plan. You can review actions on the pill."),
+            hint(p,"Live sends voice and the context it requests to Codex using your existing sign-in. It uses your plan. Live acts as you speak, and asks on the pill before it sends, deletes, buys or installs."),
         ].spacing(space::S4).into()
     }
 
